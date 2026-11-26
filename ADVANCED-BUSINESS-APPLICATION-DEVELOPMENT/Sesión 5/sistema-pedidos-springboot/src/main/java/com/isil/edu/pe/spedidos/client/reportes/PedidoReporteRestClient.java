@@ -1,20 +1,27 @@
 package com.isil.edu.pe.spedidos.client.reportes;
 
+import com.isil.edu.pe.spedidos.client.reportes.dto.EstadisticasRevisionResponse;
 import com.isil.edu.pe.spedidos.client.reportes.dto.PedidoReporteResponse;
+import com.isil.edu.pe.spedidos.client.reportes.dto.PedidoRevisionResponse;
 import com.isil.edu.pe.spedidos.client.reportes.dto.ProductoVendidoResponse;
 import com.isil.edu.pe.spedidos.client.reportes.dto.ResumenPedidosResponse;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class PedidoReporteRestClient implements PedidoReporteClient {
+
+  private static final Logger log = LoggerFactory.getLogger(PedidoReporteRestClient.class);
 
   private final RestClient restClient;
   private final String baseUrl;
@@ -74,7 +81,56 @@ public class PedidoReporteRestClient implements PedidoReporteClient {
     }
   }
 
+  @Override
+  public List<PedidoRevisionResponse> listarRevisiones(String estado) {
+    try {
+      RestClient.RequestHeadersSpec<?> request = (estado == null || estado.isBlank())
+          ? restClient.get().uri(baseUrl + "/revisiones")
+          : restClient.get().uri(baseUrl + "/revisiones?estado={estado}", estado.trim());
+      List<PedidoRevisionResponse> response = request
+          .accept(MediaType.APPLICATION_JSON)
+          .retrieve()
+          .body(new ParameterizedTypeReference<List<PedidoRevisionResponse>>() { });
+      return response == null ? List.of() : response;
+    } catch (HttpClientErrorException e) {
+      throw solicitudInvalida(e);
+    } catch (RestClientResponseException | ResourceAccessException e) {
+      throw noDisponible(e);
+    }
+  }
+
+  @Override
+  public EstadisticasRevisionResponse obtenerEstadisticasRevision() {
+    try {
+      EstadisticasRevisionResponse response = restClient.get()
+          .uri(baseUrl + "/estadisticas/revisiones")
+          .accept(MediaType.APPLICATION_JSON)
+          .retrieve()
+          .body(EstadisticasRevisionResponse.class);
+      if (response == null) {
+        throw new PedidoReporteNoDisponibleException("El servicio de reportes devolvió una respuesta vacía", null);
+      }
+      return response;
+    } catch (HttpClientErrorException e) {
+      throw solicitudInvalida(e);
+    } catch (RestClientResponseException | ResourceAccessException e) {
+      throw noDisponible(e);
+    }
+  }
+
+  /**
+   * 4xx: el servicio está activo pero rechazó los parámetros.
+   */
+  private PedidoReporteSolicitudException solicitudInvalida(HttpClientErrorException e) {
+    log.warn("pedidos-reportes-service respondió {}", e.getStatusCode().value());
+    return new PedidoReporteSolicitudException(
+        "El servicio de reportes rechazó la consulta. Revise los filtros enviados.",
+        e.getStatusCode().value(), e);
+  }
+
   private PedidoReporteNoDisponibleException noDisponible(Exception e) {
+    // La traza queda en el log del servidor; al usuario solo le llega el mensaje
+    log.warn("pedidos-reportes-service no disponible: {}", e.getMessage());
     return new PedidoReporteNoDisponibleException(
         "pedidos-reportes-service no está disponible. Verifique que se ejecute en el puerto 8083.", e);
   }
