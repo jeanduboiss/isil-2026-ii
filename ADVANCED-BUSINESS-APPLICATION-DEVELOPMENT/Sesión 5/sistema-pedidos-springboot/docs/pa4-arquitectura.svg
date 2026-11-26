@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 940" width="1500" height="940" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/>
+    </marker>
+    <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a73e8"/>
+    </marker>
+    <marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#80868b"/>
+    </marker>
+    <style>
+      .caja { fill: #ffffff; stroke: #3c4043; stroke-width: 1.6; rx: 8; }
+      .nueva { fill: #e8f0fe; stroke: #1a73e8; stroke-width: 2; rx: 8; }
+      .ext { fill: #f1f3f4; stroke: #80868b; stroke-width: 1.6; rx: 8; stroke-dasharray: 6 4; }
+      .t { font-size: 17px; font-weight: 700; fill: #202124; text-anchor: middle; }
+      .s { font-size: 13.5px; fill: #3c4043; text-anchor: middle; }
+      .ct { font-size: 18px; font-weight: 700; fill: #202124; }
+      .cs { font-size: 13.5px; fill: #5f6368; }
+      .et { font-size: 13px; fill: #1a73e8; font-weight: 700; }
+      .eg { font-size: 13px; fill: #5f6368; }
+      .l { stroke: #3c4043; stroke-width: 1.8; fill: none; marker-end: url(#f); }
+      .la { stroke: #1a73e8; stroke-width: 2.2; fill: none; marker-end: url(#fa); }
+      .lg { stroke: #80868b; stroke-width: 1.8; fill: none; marker-end: url(#fg); stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1500" height="940" fill="#ffffff"/>
+
+  <!-- Navegador -->
+  <rect class="caja" x="20" y="70" width="160" height="74"/>
+  <text class="t" x="100" y="102">Navegador</text>
+  <text class="s" x="100" y="124">operador / consulta</text>
+  <text class="eg" x="200" y="101">HTTP</text>
+
+  <!-- Contenedor sistema-pedidos -->
+  <rect x="270" y="20" width="660" height="700" rx="14" fill="#fafafa" stroke="#3c4043" stroke-width="1.6"/>
+  <text class="ct" x="292" y="50">sistema-pedidos-springboot</text>
+  <text class="cs" x="292" y="70">Spring Boot · puerto 8081 · /sistema-pedidos</text>
+
+  <rect class="caja" x="295" y="80" width="250" height="62"/>
+  <text class="t" x="420" y="106">Spring Security</text>
+  <text class="s" x="420" y="127">filtros, roles y CSRF</text>
+  <line class="l" x1="420" y1="142" x2="420" y2="170"/>
+
+  <rect class="caja" x="295" y="172" width="250" height="56"/>
+  <text class="t" x="420" y="206">DispatcherServlet</text>
+  <line class="l" x1="420" y1="228" x2="420" y2="256"/>
+
+  <rect class="nueva" x="295" y="258" width="250" height="78"/>
+  <text class="t" x="420" y="284">Controller MVC</text>
+  <text class="s" x="420" y="304">SupervisionPedidoController</text>
+  <text class="s" x="420" y="323">Model → supervision-pedidos.jsp</text>
+
+  <!-- Rama local: transacción -->
+  <line class="la" x1="420" y1="336" x2="420" y2="398"/>
+  <text class="et" x="430" y="372">POST /{id}/revisar</text>
+  <rect x="283" y="384" width="274" height="232" rx="10" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text class="et" x="297" y="606">@Transactional · commit / rollback</text>
+
+  <rect class="nueva" x="295" y="400" width="250" height="74"/>
+  <text class="t" x="420" y="428">PedidoRevisionService</text>
+  <text class="s" x="420" y="450">valida y abre la transacción</text>
+  <line class="la" x1="420" y1="474" x2="420" y2="500"/>
+
+  <rect class="nueva" x="295" y="502" width="250" height="84"/>
+  <text class="t" x="420" y="528">Repository JDBC</text>
+  <text class="s" x="420" y="548">PedidoRevisionJdbcRepository</text>
+  <text class="s" x="420" y="567">UPDATE pedido + INSERT revisión</text>
+
+  <!-- Rama remota: cliente HTTP -->
+  <line class="la" x1="545" y1="297" x2="636" y2="297"/>
+  <text class="et" x="553" y="287">GET</text>
+  <rect class="nueva" x="638" y="258" width="268" height="78"/>
+  <text class="t" x="772" y="284">PedidoReporteClient</text>
+  <text class="s" x="772" y="304">RestClient + DTO de transporte</text>
+  <text class="s" x="772" y="323">4xx / 5xx / timeout controlados</text>
+
+  <!-- Registro de pedidos (flujo existente) -->
+  <rect class="caja" x="638" y="420" width="268" height="62"/>
+  <text class="t" x="772" y="446">PedidoController</text>
+  <text class="s" x="772" y="467">PedidoService (flujo existente)</text>
+  <line class="lg" x1="772" y1="482" x2="772" y2="516"/>
+  <rect class="caja" x="638" y="518" width="268" height="56"/>
+  <text class="t" x="772" y="552">InventarioClient</text>
+
+  <!-- Contenedor pedidos-reportes-service -->
+  <rect x="1000" y="20" width="470" height="470" rx="14" fill="#fafafa" stroke="#3c4043" stroke-width="1.6"/>
+  <text class="ct" x="1022" y="50">pedidos-reportes-service</text>
+  <text class="cs" x="1022" y="70">Spring Boot · puerto 8083 · solo lectura</text>
+
+  <line class="la" x1="906" y1="297" x2="1053" y2="130"/>
+  <text class="et" x="915" y="196">HTTP / JSON</text>
+
+  <rect class="nueva" x="1055" y="90" width="370" height="78"/>
+  <text class="t" x="1240" y="116">REST Controller</text>
+  <text class="s" x="1240" y="136">GET /api/v1/pedidos/revisiones?estado=</text>
+  <text class="s" x="1240" y="155">GET /api/v1/pedidos/estadisticas/revisiones</text>
+  <line class="la" x1="1240" y1="168" x2="1240" y2="200"/>
+
+  <rect class="nueva" x="1055" y="202" width="370" height="74"/>
+  <text class="t" x="1240" y="230">Service</text>
+  <text class="s" x="1240" y="251">PedidoRevisionReporteService: valida estado y calcula %</text>
+  <line class="la" x1="1240" y1="276" x2="1240" y2="308"/>
+
+  <rect class="nueva" x="1055" y="310" width="370" height="74"/>
+  <text class="t" x="1240" y="338">Repository JDBC</text>
+  <text class="s" x="1240" y="359">pedido LEFT JOIN pedido_revision</text>
+
+  <text class="cs" x="1022" y="420">Estado inválido → 400 ProblemDetail</text>
+  <text class="cs" x="1022" y="442">Usuario MySQL: spedidos_reportes (SELECT)</text>
+
+  <!-- Contenedor inventario-service -->
+  <rect class="ext" x="1000" y="530" width="470" height="150"/>
+  <text class="ct" x="1022" y="560">inventario-service</text>
+  <text class="cs" x="1022" y="580">Dependencia externa · Jakarta EE / WildFly · puerto 8082</text>
+  <text class="cs" x="1022" y="604">Catálogo, precio y reserva de stock al registrar un pedido</text>
+  <text class="cs" x="1022" y="626">No se modificó en la PA4</text>
+  <text class="cs" x="1022" y="656">Base propia: inventariodb</text>
+  <line class="lg" x1="906" y1="546" x2="998" y2="590"/>
+  <text class="eg" x="912" y="540">HTTP</text>
+
+  <!-- MySQL -->
+  <ellipse cx="620" cy="790" rx="250" ry="20" fill="#fef7e0" stroke="#b06000" stroke-width="1.8"/>
+  <path d="M370,790 L370,880 A250,20 0 0 0 870,880 L870,790" fill="#fef7e0" stroke="#b06000" stroke-width="1.8"/>
+  <ellipse cx="620" cy="790" rx="250" ry="20" fill="#fef7e0" stroke="#b06000" stroke-width="1.8"/>
+  <text class="t" x="620" y="836">MySQL · pedidosdb</text>
+  <text class="s" x="620" y="858">pedido (revisado) · pedido_revision (FK + UNIQUE)</text>
+
+  <line class="la" x1="420" y1="586" x2="470" y2="772"/>
+  <text class="et" x="300" y="690">spedidos_app</text>
+  <text class="et" x="300" y="708">(lectura / escritura)</text>
+  <path class="la" d="M1055,347 L965,347 L965,800 L873,800"/>
+  <text class="et" x="974" y="514">SELECT</text>
+  <line class="lg" x1="700" y1="482" x2="660" y2="770"/>
+  <text class="eg" x="688" y="660">INSERT pedido (JPA)</text>
+
+  <!-- Leyenda -->
+  <rect class="nueva" x="1000" y="730" width="26" height="18"/>
+  <text class="eg" x="1036" y="744">Componente nuevo o ampliado en la PA4</text>
+  <rect class="caja" x="1000" y="760" width="26" height="18"/>
+  <text class="eg" x="1036" y="774">Componente del proyecto base</text>
+  <rect class="ext" x="1000" y="790" width="26" height="18"/>
+  <text class="eg" x="1036" y="804">Dependencia externa</text>
+  <line x1="1000" y1="830" x2="1026" y2="830" stroke="#1a73e8" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text class="eg" x="1036" y="835">Límite de la transacción local (sin llamadas HTTP dentro)</text>
+  <line class="l" x1="180" y1="111" x2="292" y2="111"/>
+</svg>

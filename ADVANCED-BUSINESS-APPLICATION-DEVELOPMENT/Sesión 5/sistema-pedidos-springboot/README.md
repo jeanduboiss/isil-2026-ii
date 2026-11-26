@@ -26,6 +26,7 @@ El proyecto conserva una interfaz **Spring MVC + JSP** y expone una **API JSON**
 12. [Limitaciones y siguientes pasos](#12-limitaciones-y-siguientes-pasos)
 13. [Spring JDBC y reportes — Sesión 9](#13-spring-jdbc-y-reportes--sesión-9)
 14. [Referencias técnicas](#14-referencias-técnicas)
+15. [PA4 — Revisión y trazabilidad de pedidos](#15-pa4--revisión-y-trazabilidad-de-pedidos)
 
 ---
 
@@ -632,3 +633,160 @@ Para ejecutar toda la suite:
 ---
 
 **Uso académico:** curso *Desarrollo de Aplicaciones Empresariales Avanzado* · Continuidad del caso **Sistema de Pedidos** · Sesiones 7 y 9: **Spring MVC, Seguridad con Spring y Spring JDBC**.
+
+---
+
+## 15. PA4 — Revisión y trazabilidad de pedidos
+
+> Autor: Jean Franco Dubois Benites · Rama `feature/pa4-dubois`
+
+Módulo nuevo para marcar un pedido como **revisado** y guardar la evidencia de esa revisión. La actualización del pedido y el registro de la revisión se confirman o se revierten **juntos** dentro de una transacción local de Spring JDBC.
+
+![Arquitectura PA4](docs/pa4-arquitectura.png)
+
+### 15.1 Requisitos
+
+| Herramienta | Versión usada |
+|---|---|
+| JDK | 21 |
+| Maven | 3.9 o superior (o `./mvnw`) |
+| MySQL | 8 o superior |
+| inventario-service | WildFly 41, puerto 8082 (sin cambios de código) |
+| pedidos-reportes-service | Spring Boot 4.1, puerto 8083 (Sesión 12, ampliado en la PA4) |
+
+### 15.2 Cambios de esquema
+
+Ejecuta los scripts con una cuenta administradora de MySQL:
+
+```bash
+mysql -u root -p < database/Script_BD_usuario_MySql.sql
+mysql -u root -p pedidosdb < database/PA4_revision_pedido.sql
+```
+
+- `pedido.revisado BOOLEAN NOT NULL DEFAULT FALSE`.
+- `pedido_revision (id, pedido_id, observacion, fecha_revision)`.
+- `fk_pedido_revision_pedido`: integridad referencial con `pedido`.
+- `uk_pedido_revision_pedido` (UNIQUE en `pedido_id`): impide una segunda revisión del mismo pedido.
+
+El script crea además el usuario `spedidos_reportes` con permiso **solo de lectura** para pedidos-reportes-service.
+
+### 15.3 Orden de arranque
+
+1. MySQL (`brew services start mysql` o el servicio de Windows).
+2. `inventario-service` en el puerto 8082.
+3. `pedidos-reportes-service` en el puerto 8083: `cd "../../Sesión 12/pedidos-reportes-service" && ./mvnw spring-boot:run`.
+4. `sistema-pedidos-springboot` en el puerto 8081: `./mvnw spring-boot:run`.
+
+> Si la ruta del proyecto tiene espacios (por ejemplo `Sesión 5`) y ejecutas el WAR con `java -jar`, Jasper no encuentra las JSP. Copia el WAR a una carpeta sin espacios o usa `spring-boot:run`.
+
+### 15.4 Variables de entorno
+
+| Variable | Aplicación | Valor por defecto (solo laboratorio) |
+|---|---|---|
+| `DB_URL` | ambas | `jdbc:mysql://localhost:3306/pedidosdb?serverTimezone=America/Lima` |
+| `DB_USERNAME` | sistema-pedidos | `spedidos_app` |
+| `DB_USERNAME` | pedidos-reportes-service | `spedidos_reportes` |
+| `DB_PASSWORD` | ambas | contraseña de laboratorio de cada usuario |
+| `PEDIDOS_OPERADOR_PASSWORD` | sistema-pedidos | contraseña de laboratorio de `operador` |
+| `PEDIDOS_CONSULTA_PASSWORD` | sistema-pedidos | contraseña de laboratorio de `consulta` |
+
+Los valores por defecto existen solo para el laboratorio local. En otro entorno se reemplazan con variables de entorno; no se publican contraseñas reales.
+
+### 15.5 Usuarios y roles de laboratorio
+
+| Usuario | Rol | GET `/supervision/pedidos` | POST `/supervision/pedidos/{id}/revisar` |
+|---|---|---|---|
+| `operador` | OPERADOR | Sí | Sí (con token CSRF) |
+| `consulta` | CONSULTA | Sí | No (403) |
+| anónimo | — | Redirige a `/login` | Redirige a `/login` |
+
+### 15.6 Rutas nuevas
+
+**sistema-pedidos-springboot (8081, contexto `/sistema-pedidos`)**
+
+| Método y ruta | Qué hace | Respuestas |
+|---|---|---|
+| `GET /supervision/pedidos?estado=` | Vista JSP con el resumen y el listado de pedidos que entrega pedidos-reportes-service | 200; 503 si el servicio no responde |
+| `POST /supervision/pedidos/{id}/revisar` | Revisa el pedido (`observacion` en el formulario) y aplica PRG | 302 → GET; 400 datos inválidos; 404 no existe; 409 ya revisado; 403 sin CSRF o sin rol |
+
+**pedidos-reportes-service (8083, contexto `/pedidos-reportes-service`)**
+
+| Método y ruta | Respuesta |
+|---|---|
+| `GET /api/v1/pedidos/revisiones?estado=PENDIENTE\|REVISADO` | 200 lista JSON; sin `estado` devuelve todos; 400 `ProblemDetail` si el estado no es válido |
+| `GET /api/v1/pedidos/estadisticas/revisiones` | 200 con `totalPedidos`, `totalRevisados`, `totalPendientes` y `porcentajeRevisado` |
+
+### 15.7 JSON de ejemplo
+
+```json
+GET /api/v1/pedidos/revisiones?estado=REVISADO
+[
+  {
+    "id": 1,
+    "cliente": "Ana Torres",
+    "productoCodigo": "LAP-001",
+    "productoNombre": "Laptop",
+    "cantidad": 1,
+    "total": 2500.00,
+    "fecha": "2026-11-26T12:20:56.859716",
+    "revisado": true,
+    "observacion": "Stock y precio verificados con inventario",
+    "fechaRevision": "2026-11-26T12:21:28"
+  }
+]
+```
+
+```json
+GET /api/v1/pedidos/estadisticas/revisiones
+{ "totalPedidos": 4, "totalRevisados": 2, "totalPendientes": 2, "porcentajeRevisado": 50.00 }
+```
+
+```json
+GET /api/v1/pedidos/revisiones?estado=ANULADO   -> 400
+{
+  "title": "Parámetro inválido",
+  "status": 400,
+  "detail": "El parámetro estado debe ser PENDIENTE o REVISADO. Valor recibido: ANULADO",
+  "instance": "/pedidos-reportes-service/api/v1/pedidos/revisiones"
+}
+```
+
+### 15.8 Cambios por capa
+
+| Capa | Clases nuevas o modificadas |
+|---|---|
+| Esquema | `database/PA4_revision_pedido.sql`, `Pedido.revisado` |
+| Repository JDBC | `PedidoRevisionJdbcRepository` (UPDATE e INSERT con `NamedParameterJdbcTemplate`) |
+| Service | `PedidoRevisionService`, `PedidoRevisionServiceImpl` (`@Transactional`, validaciones) |
+| Excepciones | `RevisionInvalidaException` (400), `PedidoNoEncontradoException` (404), `PedidoYaRevisadoException` (409) |
+| Cliente HTTP | `PedidoReporteClient` y `PedidoReporteRestClient` (`listarRevisiones`, `obtenerEstadisticasRevision`), DTO `PedidoRevisionResponse`, `EstadisticasRevisionResponse`, `PedidoReporteSolicitudException` |
+| MVC | `SupervisionPedidoController`, `supervision-pedidos.jsp`, enlace en `pedidos.jsp` |
+| Seguridad | `SecurityConfig`: GET para OPERADOR y CONSULTA, POST solo OPERADOR; CSRF activo |
+
+**Frontera transaccional.** `PedidoRevisionServiceImpl.revisar` ejecuta solo dos escrituras en MySQL: `UPDATE pedido SET revisado = TRUE WHERE id = ? AND revisado = FALSE` y `INSERT INTO pedido_revision`. No llama a inventario-service ni a pedidos-reportes-service. Si el INSERT falla, Spring revierte también el UPDATE.
+
+### 15.9 Pruebas
+
+```bash
+./mvnw test                                                   # 35 pruebas (22 nuevas)
+./mvnw test -Dtest=PedidoRevisionServiceIntegrationTest       # commit y rollback
+cd "../../Sesión 12/pedidos-reportes-service" && ./mvnw test  # 12 pruebas (11 nuevas)
+```
+
+| Clase de prueba | Qué demuestra |
+|---|---|
+| `PedidoRevisionServiceIntegrationTest` (H2) | Commit; rollback con fallo simulado en el INSERT; rollback real por la restricción UNIQUE; revisión duplicada; ID inexistente |
+| `PedidoRevisionServiceImplTest` (Mockito) | Validaciones de ID y observación sin tocar el repositorio |
+| `PedidoReporteRestClientRevisionTest` (MockRestServiceServer) | Contrato JSON, 503, 400 y conexión rechazada |
+| `SupervisionPedidoControllerTest` (MockMvc + H2) | PRG, CSRF, rol CONSULTA, 400, 404, 409 y vista con 503 |
+
+Las pruebas usan H2 (`application-test.properties` y `db/pedido_revision_h2.sql`), por eso `mvn test` no necesita MySQL ni los otros servicios.
+
+**Pruebas retiradas del proyecto base.** En la sesión 12, `PedidoApiController` y `PedidoReporteJdbcRepository` pasaron a pedidos-reportes-service, pero sus pruebas seguían aquí y `mvn test` no compilaba. Se retiraron `PedidoApiControllerTest`, `PedidoReporteControllerIntegrationTest`, `PedidoReporteJdbcRepositoryTest` y el caso de `/api/v1/orders/resumen`. `PedidoReporteWebControllerTest` ahora simula `PedidoReporteClient` para no depender del puerto 8083.
+
+### 15.10 Limitaciones
+
+- Una revisión no se puede editar ni anular; para eso haría falta otra operación con su propia regla de negocio.
+- Si pedidos-reportes-service está caído, la vista no muestra el listado (responde 503 con un aviso). La revisión local sí funciona, pero hay que conocer el ID del pedido.
+- Después de un rollback, MySQL no reutiliza el valor de `AUTO_INCREMENT` usado por el INSERT fallido. Por eso pueden aparecer saltos en `pedido_revision.id`.
+- Los usuarios están en memoria y las contraseñas por defecto son de laboratorio.
