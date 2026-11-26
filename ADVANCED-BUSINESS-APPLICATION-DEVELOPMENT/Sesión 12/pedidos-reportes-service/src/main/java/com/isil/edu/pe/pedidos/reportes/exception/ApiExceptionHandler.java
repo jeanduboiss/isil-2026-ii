@@ -14,4 +14,14 @@ public class ApiExceptionHandler {
     problem.setTitle("Pedido no encontrado");
     return problem;
   }
+
+  /**
+   * PA4: parámetro de consulta inválido, por ejemplo ?estado=OTRO.
+   */
+  @ExceptionHandler(ParametroInvalidoException.class)
+  public ProblemDetail parametroInvalido(ParametroInvalidoException e) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    problem.setTitle("Parámetro inválido");
+    return problem;
+  }
 }
