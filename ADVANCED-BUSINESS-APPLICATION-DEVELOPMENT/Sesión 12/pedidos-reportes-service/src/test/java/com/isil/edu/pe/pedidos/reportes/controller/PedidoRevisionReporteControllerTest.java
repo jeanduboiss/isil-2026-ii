@@ -50,7 +50,7 @@ class PedidoRevisionReporteControllerTest {
 
   @Test
   @DisplayName("GET /revisiones?estado=REVISADO responde 200 con observación y fecha de revisión")
-  void returnReviewedOrdersAsJson() throws Exception {
+  void devuelveRevisadosEnJson() throws Exception {
     mockMvc.perform(get("/api/v1/pedidos/revisiones").param("estado", "REVISADO"))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
@@ -63,7 +63,7 @@ class PedidoRevisionReporteControllerTest {
 
   @Test
   @DisplayName("GET /revisiones?estado=PENDIENTE no incluye campos de revisión")
-  void returnPendingOrdersWithoutReviewFields() throws Exception {
+  void devuelvePendientesSinCamposDeRevision() throws Exception {
     mockMvc.perform(get("/api/v1/pedidos/revisiones").param("estado", "PENDIENTE"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(1)))
@@ -74,7 +74,7 @@ class PedidoRevisionReporteControllerTest {
 
   @Test
   @DisplayName("GET /revisiones?estado=OTRO responde 400 con ProblemDetail")
-  void returnBadRequestForUnknownState() throws Exception {
+  void responde400SiEstadoDesconocido() throws Exception {
     mockMvc.perform(get("/api/v1/pedidos/revisiones").param("estado", "OTRO"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.title").value("Parámetro inválido"))
@@ -83,7 +83,7 @@ class PedidoRevisionReporteControllerTest {
 
   @Test
   @DisplayName("GET /estadisticas/revisiones responde 200 con los cuatro indicadores")
-  void returnReviewStatistics() throws Exception {
+  void devuelveEstadisticasDeRevision() throws Exception {
     mockMvc.perform(get("/api/v1/pedidos/estadisticas/revisiones"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalPedidos").value(2))

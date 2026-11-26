@@ -74,11 +74,11 @@ class SupervisionPedidoControllerTest {
 
   @Test
   @DisplayName("MVC: POST válido de OPERADOR con CSRF guarda la revisión y aplica PRG")
-  void reviewOrderAndRedirectWithPrg() throws Exception {
-    // Arrange
+  void revisaPedidoYRedirigeConPrg() throws Exception {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
 
-    // Act + Assert HTTP
+    // Ejecutar y verificar la respuesta HTTP (Act + Assert)
     mockMvc.perform(post("/supervision/pedidos/{id}/revisar", pedido.getId())
             .param("observacion", "Pedido conforme")
             .with(user("operador").roles("OPERADOR"))
@@ -87,18 +87,18 @@ class SupervisionPedidoControllerTest {
         .andExpect(redirectedUrl("/supervision/pedidos?revisado=" + pedido.getId()))
         .andExpect(flash().attributeExists("exito"));
 
-    // Assert datos
+    // Verificar los datos (Assert)
     assertTrue(consultarRevisado(pedido.getId()));
     assertEquals(1, contarRevisiones());
   }
 
   @Test
   @DisplayName("Seguridad: POST sin token CSRF responde 403 y no modifica el pedido")
-  void rejectPostWithoutCsrf() throws Exception {
-    // Arrange
+  void rechazaPostSinCsrf() throws Exception {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     mockMvc.perform(post("/supervision/pedidos/{id}/revisar", pedido.getId())
             .param("observacion", "Sin CSRF")
             .with(user("operador").roles("OPERADOR")))
@@ -109,11 +109,11 @@ class SupervisionPedidoControllerTest {
 
   @Test
   @DisplayName("Seguridad: el rol CONSULTA no puede revisar pedidos")
-  void rejectReviewFromConsultaRole() throws Exception {
-    // Arrange
+  void rechazaRevisionDelRolConsulta() throws Exception {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     mockMvc.perform(post("/supervision/pedidos/{id}/revisar", pedido.getId())
             .param("observacion", "Intento de consulta")
             .with(user("consulta").roles("CONSULTA"))
@@ -124,12 +124,12 @@ class SupervisionPedidoControllerTest {
 
   @Test
   @DisplayName("MVC: segunda revisión del mismo pedido responde 409 con mensaje en la vista")
-  void returnConflictOnDuplicateReview() throws Exception {
-    // Arrange
+  void responde409EnRevisionDuplicada() throws Exception {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
     revisar(pedido.getId(), "Primera");
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     mockMvc.perform(post("/supervision/pedidos/{id}/revisar", pedido.getId())
             .param("observacion", "Segunda")
             .with(user("operador").roles("OPERADOR"))
@@ -142,11 +142,11 @@ class SupervisionPedidoControllerTest {
 
   @Test
   @DisplayName("MVC: observación vacía responde 400 y un ID no registrado responde 404")
-  void returnBadRequestAndNotFound() throws Exception {
-    // Arrange
+  void responde400Y404() throws Exception {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     mockMvc.perform(post("/supervision/pedidos/{id}/revisar", pedido.getId())
             .param("observacion", " ")
             .with(user("operador").roles("OPERADOR"))
@@ -163,13 +163,13 @@ class SupervisionPedidoControllerTest {
 
   @Test
   @DisplayName("Indisponibilidad: si cae pedidos-reportes-service la vista responde 503 sin traza técnica")
-  void showControlledMessageWhenReportServiceIsDown() throws Exception {
-    // Arrange
+  void muestraAvisoSiCaeServicioDeReportes() throws Exception {
+    // Preparar (Arrange)
     when(reporteClient.obtenerEstadisticasRevision()).thenThrow(new PedidoReporteNoDisponibleException(
         "pedidos-reportes-service no está disponible. Verifique que se ejecute en el puerto 8083.",
         new RuntimeException("Connection refused")));
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     mockMvc.perform(get("/supervision/pedidos").with(user("consulta").roles("CONSULTA")))
         .andExpect(status().isServiceUnavailable())
         .andExpect(view().name("supervision-pedidos"))

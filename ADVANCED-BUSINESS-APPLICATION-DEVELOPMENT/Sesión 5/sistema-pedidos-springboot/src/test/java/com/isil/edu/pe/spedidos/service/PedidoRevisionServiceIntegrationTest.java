@@ -62,14 +62,14 @@ class PedidoRevisionServiceIntegrationTest {
 
   @Test
   @DisplayName("Commit: una revisión válida marca revisado=true y crea una sola fila en pedido_revision")
-  void commitWhenReviewIsValid() {
-    // Arrange
+  void confirmaRevisionValida() {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
 
-    // Act
+    // Ejecutar (Act)
     PedidoRevision revision = revisionService.revisar(pedido.getId(), "  Stock y precio verificados  ");
 
-    // Assert
+    // Verificar (Assert)
     assertNotNull(revision.id());
     assertEquals("Stock y precio verificados", revision.observacion());
     assertTrue(consultarRevisado(pedido.getId()));
@@ -78,17 +78,17 @@ class PedidoRevisionServiceIntegrationTest {
 
   @Test
   @DisplayName("Rollback: si falla el INSERT de pedido_revision, el UPDATE de pedido se revierte")
-  void rollbackUpdateWhenInsertFails() {
-    // Arrange
+  void revierteUpdateSiFallaInsert() {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
     doThrow(new DataIntegrityViolationException("Fallo simulado en INSERT pedido_revision"))
         .when(revisionRepositorySpy).insertarRevision(anyLong(), anyString(), any(LocalDateTime.class));
 
-    // Act
+    // Ejecutar (Act)
     assertThrows(DataIntegrityViolationException.class,
         () -> revisionService.revisar(pedido.getId(), "Revisión que debe revertirse"));
 
-    // Assert: el UPDATE sí se ejecutó, pero no quedó confirmado
+    // Verificar (Assert): el UPDATE sí se ejecutó, pero no quedó confirmado
     verify(revisionRepositorySpy).marcarComoRevisado(pedido.getId());
     assertFalse(consultarRevisado(pedido.getId()));
     assertEquals(0, contarRevisiones(pedido.getId()));
@@ -96,34 +96,34 @@ class PedidoRevisionServiceIntegrationTest {
 
   @Test
   @DisplayName("Rollback real: la restricción UNIQUE rechaza el INSERT y revisado conserva false")
-  void rollbackUpdateWhenUniqueConstraintRejectsInsert() {
-    // Arrange: dato inconsistente a propósito, ya existe una fila para el pedido
+  void revierteUpdateSiUniqueRechazaInsert() {
+    // Preparar (Arrange): dato inconsistente a propósito, ya existe una fila para el pedido
     Pedido pedido = crearPedidoPendiente();
     jdbcTemplate.update(
         "INSERT INTO pedido_revision (pedido_id, observacion, fecha_revision) VALUES (?, ?, ?)",
         pedido.getId(), "Fila previa", Timestamp.valueOf(LocalDateTime.now()));
 
-    // Act
+    // Ejecutar (Act)
     assertThrows(PedidoYaRevisadoException.class,
         () -> revisionService.revisar(pedido.getId(), "Segunda revisión"));
 
-    // Assert
+    // Verificar (Assert)
     assertFalse(consultarRevisado(pedido.getId()));
     assertEquals(1, contarRevisiones(pedido.getId()));
   }
 
   @Test
   @DisplayName("Revisión duplicada: la segunda operación se rechaza sin crear otra fila")
-  void rejectSecondReviewOfSameOrder() {
-    // Arrange
+  void rechazaSegundaRevisionDelMismoPedido() {
+    // Preparar (Arrange)
     Pedido pedido = crearPedidoPendiente();
     revisionService.revisar(pedido.getId(), "Primera revisión");
 
-    // Act
+    // Ejecutar (Act)
     PedidoYaRevisadoException error = assertThrows(PedidoYaRevisadoException.class,
         () -> revisionService.revisar(pedido.getId(), "Segunda revisión"));
 
-    // Assert
+    // Verificar (Assert)
     assertTrue(error.getMessage().contains("ya fue revisado"));
     assertEquals(1, contarRevisiones(pedido.getId()));
     assertEquals("Primera revisión", jdbcTemplate.queryForObject(
@@ -132,15 +132,15 @@ class PedidoRevisionServiceIntegrationTest {
 
   @Test
   @DisplayName("ID no registrado: responde PedidoNoEncontradoException sin escrituras")
-  void rejectUnknownOrderWithoutWrites() {
-    // Arrange
+  void rechazaPedidoInexistenteSinEscrituras() {
+    // Preparar (Arrange)
     long idInexistente = 999_999L;
 
-    // Act
+    // Ejecutar (Act)
     assertThrows(PedidoNoEncontradoException.class,
         () -> revisionService.revisar(idInexistente, "No debe guardarse"));
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM pedido_revision", Integer.class));
   }
 

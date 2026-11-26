@@ -33,14 +33,14 @@ class PedidoRevisionReporteServiceImplTest {
 
   @Test
   @DisplayName("Estadísticas: calcula pendientes y porcentaje con dos decimales")
-  void calculatePendingAndPercentage() {
-    // Arrange
+  void calculaPendientesYPorcentaje() {
+    // Preparar (Arrange)
     when(repository.contarRevisiones()).thenReturn(new ConteoRevisionProjection(3, 2));
 
-    // Act
+    // Ejecutar (Act)
     EstadisticasRevision estadisticas = service.obtenerEstadisticas();
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(3, estadisticas.totalPedidos());
     assertEquals(2, estadisticas.totalRevisados());
     assertEquals(1, estadisticas.totalPendientes());
@@ -49,39 +49,39 @@ class PedidoRevisionReporteServiceImplTest {
 
   @Test
   @DisplayName("Estadísticas: sin pedidos el porcentaje es 0.00 y no divide entre cero")
-  void returnZeroPercentageWhenThereAreNoOrders() {
-    // Arrange
+  void devuelveCeroPorcientoSinPedidos() {
+    // Preparar (Arrange)
     when(repository.contarRevisiones()).thenReturn(new ConteoRevisionProjection(0, 0));
 
-    // Act
+    // Ejecutar (Act)
     EstadisticasRevision estadisticas = service.obtenerEstadisticas();
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(new BigDecimal("0.00"), estadisticas.porcentajeRevisado());
     assertEquals(0, estadisticas.totalPendientes());
   }
 
   @Test
   @DisplayName("Filtro: estado en minúsculas se acepta y consulta revisado = false")
-  void acceptLowerCaseState() {
-    // Arrange
+  void aceptaEstadoEnMinusculas() {
+    // Preparar (Arrange)
     when(repository.listarPorRevisado(false)).thenReturn(List.of());
 
-    // Act
+    // Ejecutar (Act)
     service.listarRevisiones(" pendiente ");
 
-    // Assert
+    // Verificar (Assert)
     verify(repository).listarPorRevisado(false);
   }
 
   @Test
   @DisplayName("Filtro: un estado desconocido se rechaza antes de consultar la base")
-  void rejectUnknownStateBeforeQuery() {
-    // Act
+  void rechazaEstadoDesconocidoAntesDeConsultar() {
+    // Ejecutar (Act)
     ParametroInvalidoException error = assertThrows(ParametroInvalidoException.class,
         () -> service.listarRevisiones("ANULADO"));
 
-    // Assert
+    // Verificar (Assert)
     assertEquals("El parámetro estado debe ser PENDIENTE o REVISADO. Valor recibido: ANULADO",
         error.getMessage());
     verifyNoInteractions(repository);

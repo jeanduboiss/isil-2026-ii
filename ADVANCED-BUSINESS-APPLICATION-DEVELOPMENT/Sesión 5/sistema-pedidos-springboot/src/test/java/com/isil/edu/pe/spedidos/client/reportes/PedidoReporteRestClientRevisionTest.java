@@ -43,8 +43,8 @@ class PedidoReporteRestClientRevisionTest {
 
   @Test
   @DisplayName("Contrato: convierte el JSON de /revisiones en DTO de transporte")
-  void mapRevisionesJsonToTransportDto() {
-    // Arrange
+  void convierteJsonDeRevisionesEnDto() {
+    // Preparar (Arrange)
     String json = """
         [
           {"id": 7, "cliente": "Ana Torres", "productoCodigo": "LAP-001", "productoNombre": "Laptop",
@@ -57,10 +57,10 @@ class PedidoReporteRestClientRevisionTest {
     servidor.expect(requestTo(BASE_URL + "/revisiones"))
         .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
 
-    // Act
+    // Ejecutar (Act)
     List<PedidoRevisionResponse> pedidos = client.listarRevisiones("");
 
-    // Assert
+    // Verificar (Assert)
     servidor.verify();
     assertEquals(2, pedidos.size());
     assertTrue(pedidos.get(0).revisado());
@@ -71,8 +71,8 @@ class PedidoReporteRestClientRevisionTest {
 
   @Test
   @DisplayName("Contrato: envía el filtro estado y lee el resumen de /estadisticas/revisiones")
-  void sendStateFilterAndReadStatistics() {
-    // Arrange
+  void enviaFiltroEstadoYLeeEstadisticas() {
+    // Preparar (Arrange)
     servidor.expect(requestTo(BASE_URL + "/revisiones?estado=REVISADO"))
         .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
     servidor.expect(requestTo(BASE_URL + "/estadisticas/revisiones"))
@@ -80,11 +80,11 @@ class PedidoReporteRestClientRevisionTest {
             {"totalPedidos": 4, "totalRevisados": 1, "totalPendientes": 3, "porcentajeRevisado": 25.00}
             """, MediaType.APPLICATION_JSON));
 
-    // Act
+    // Ejecutar (Act)
     List<PedidoRevisionResponse> revisados = client.listarRevisiones("REVISADO");
     EstadisticasRevisionResponse estadisticas = client.obtenerEstadisticasRevision();
 
-    // Assert
+    // Verificar (Assert)
     servidor.verify();
     assertTrue(revisados.isEmpty());
     assertEquals(4, estadisticas.totalPedidos());
@@ -94,45 +94,45 @@ class PedidoReporteRestClientRevisionTest {
 
   @Test
   @DisplayName("Indisponibilidad: un 503 del servicio se traduce a PedidoReporteNoDisponibleException")
-  void translateServerErrorToControlledException() {
-    // Arrange
+  void traduceError503AExcepcionControlada() {
+    // Preparar (Arrange)
     servidor.expect(requestTo(BASE_URL + "/estadisticas/revisiones"))
         .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
-    // Act
+    // Ejecutar (Act)
     PedidoReporteNoDisponibleException error = assertThrows(PedidoReporteNoDisponibleException.class,
         () -> client.obtenerEstadisticasRevision());
 
-    // Assert
+    // Verificar (Assert)
     assertTrue(error.getMessage().contains("puerto 8083"));
   }
 
   @Test
   @DisplayName("Parámetro inválido: un 400 del servicio se traduce a PedidoReporteSolicitudException")
-  void translateBadRequestToRequestException() {
-    // Arrange
+  void traduceError400AExcepcionDeSolicitud() {
+    // Preparar (Arrange)
     servidor.expect(requestTo(BASE_URL + "/revisiones?estado=OTRO"))
         .andRespond(withStatus(HttpStatus.BAD_REQUEST));
 
-    // Act
+    // Ejecutar (Act)
     PedidoReporteSolicitudException error = assertThrows(PedidoReporteSolicitudException.class,
         () -> client.listarRevisiones("OTRO"));
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(400, error.getStatus());
   }
 
   @Test
   @DisplayName("Indisponibilidad: sin conexión al puerto del servicio se responde de forma controlada")
-  void translateConnectionRefusedToControlledException() {
-    // Arrange: puerto 1 de localhost, donde no escucha ningún servicio
+  void traduceConexionRechazadaAExcepcionControlada() {
+    // Preparar (Arrange): puerto 1 de localhost, donde no escucha ningún servicio
     SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
     factory.setConnectTimeout(Duration.ofMillis(500));
     RestClient restClient = RestClient.builder().requestFactory(factory).build();
     PedidoReporteRestClient clientSinServicio =
         new PedidoReporteRestClient(restClient, "http://localhost:1/pedidos-reportes-service/api/v1/pedidos");
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     assertThrows(PedidoReporteNoDisponibleException.class, () -> clientSinServicio.listarRevisiones(""));
   }
 }

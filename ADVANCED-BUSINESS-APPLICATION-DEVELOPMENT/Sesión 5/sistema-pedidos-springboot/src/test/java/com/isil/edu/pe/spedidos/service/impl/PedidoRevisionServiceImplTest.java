@@ -30,12 +30,12 @@ class PedidoRevisionServiceImplTest {
   @ParameterizedTest
   @ValueSource(longs = {0L, -1L, -50L})
   @DisplayName("Validación: un pedidoId menor o igual a cero no llega al repositorio")
-  void rejectInvalidOrderIdBeforeAnyWrite(long pedidoId) {
-    // Act
+  void rechazaIdInvalidoAntesDeEscribir(long pedidoId) {
+    // Ejecutar (Act)
     RevisionInvalidaException error = assertThrows(RevisionInvalidaException.class,
         () -> revisionService.revisar(pedidoId, "Observación válida"));
 
-    // Assert
+    // Verificar (Assert)
     assertEquals("El ID del pedido debe ser mayor que cero.", error.getMessage());
     verifyNoInteractions(revisionRepository);
   }
@@ -43,23 +43,23 @@ class PedidoRevisionServiceImplTest {
   @ParameterizedTest
   @ValueSource(strings = {"", "   "})
   @DisplayName("Validación: una observación vacía no llega al repositorio")
-  void rejectBlankObservationBeforeAnyWrite(String observacion) {
-    // Act
+  void rechazaObservacionVaciaAntesDeEscribir(String observacion) {
+    // Ejecutar (Act)
     RevisionInvalidaException error = assertThrows(RevisionInvalidaException.class,
         () -> revisionService.revisar(5L, observacion));
 
-    // Assert
+    // Verificar (Assert)
     assertEquals("La observación de la revisión es obligatoria.", error.getMessage());
     verifyNoInteractions(revisionRepository);
   }
 
   @Test
   @DisplayName("Validación: una observación de más de 250 caracteres se rechaza")
-  void rejectTooLongObservation() {
-    // Arrange
+  void rechazaObservacionDemasiadoLarga() {
+    // Preparar (Arrange)
     String observacion = "x".repeat(PedidoRevisionServiceImpl.MAX_OBSERVACION + 1);
 
-    // Act + Assert
+    // Ejecutar y verificar (Act + Assert)
     assertThrows(RevisionInvalidaException.class, () -> revisionService.revisar(5L, observacion));
     verifyNoInteractions(revisionRepository);
   }

@@ -47,11 +47,11 @@ class PedidoRevisionReporteJdbcRepositoryTest {
 
   @Test
   @DisplayName("REVISADO: devuelve solo pedidos revisados con observación y fecha de revisión")
-  void listOnlyReviewedOrdersWithTraceability() {
-    // Act
+  void listaSoloRevisadosConTrazabilidad() {
+    // Ejecutar (Act)
     List<PedidoRevisionEstado> revisados = repository.listarPorRevisado(true);
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(1, revisados.size());
     PedidoRevisionEstado pedido = revisados.get(0);
     assertEquals(1L, pedido.id());
@@ -62,11 +62,11 @@ class PedidoRevisionReporteJdbcRepositoryTest {
 
   @Test
   @DisplayName("PENDIENTE: devuelve pedidos sin revisión y sin observación")
-  void listPendingOrdersWithoutObservation() {
-    // Act
+  void listaPendientesSinObservacion() {
+    // Ejecutar (Act)
     List<PedidoRevisionEstado> pendientes = repository.listarPorRevisado(false);
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(List.of(3L, 2L), pendientes.stream().map(PedidoRevisionEstado::id).toList());
     assertFalse(pendientes.get(0).revisado());
     assertNull(pendientes.get(0).observacion());
@@ -75,11 +75,11 @@ class PedidoRevisionReporteJdbcRepositoryTest {
 
   @Test
   @DisplayName("Conteo: una sola consulta agregada devuelve total y revisados")
-  void countTotalAndReviewedOrders() {
-    // Act
+  void cuentaTotalYRevisados() {
+    // Ejecutar (Act)
     ConteoRevisionProjection conteo = repository.contarRevisiones();
 
-    // Assert
+    // Verificar (Assert)
     assertEquals(3, conteo.totalPedidos());
     assertEquals(1, conteo.totalRevisados());
   }
